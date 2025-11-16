@@ -1,0 +1,48 @@
+name: Gitleaks Scan
+
+on:
+  push:
+    branches: [ "main" ]
+  pull_request:
+
+jobs:
+  gitleaks:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0  # Necesario para que Gitleaks revise todo el historial
+
+      # ---------------------------------------
+      # DESCARGAR GITLEAKS EN ../
+      # ---------------------------------------
+      - name: Descargar Gitleaks
+        run: |
+          cd ..
+          wget https://github.com/gitleaks/gitleaks/releases/download/v8.18.0/gitleaks_8.18.0_linux_x64.tar.gz -O gitleaks.tar.gz
+          tar -xvf gitleaks.tar.gz
+          mv gitleaks ../gitleaks-bin
+          echo "$PWD/gitleaks-bin" >> $GITHUB_PATH
+          cd -
+
+      # ---------------------------------------
+      # EJECUTAR GITLEAKS
+      # ---------------------------------------
+      - name: Ejecutar Gitleaks
+        run: |
+          gitleaks detect \
+            --source . \
+            --report-format json \
+            --report-path gitleaks-report.json \
+            --verbose
+
+      # ---------------------------------------
+      # GUARDAR REPORTE COMO ARTIFACT
+      # ---------------------------------------
+      - name: Subir Reporte Gitleaks
+        uses: actions/upload-artifact@v4
+        with:
+          name: gitleaks-report
+          path: gitleaks-report.json

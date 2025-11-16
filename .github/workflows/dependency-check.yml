@@ -1,0 +1,46 @@
+name: OWASP Dependency-Check
+
+on:
+  push:
+    branches: [ "main" ]
+  pull_request:
+
+jobs:
+  dependency-check:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      # ---------------------------------------
+      # DESCARGAR DEPENDENCY-CHECK EN ../
+      # ---------------------------------------
+      - name: Descargar OWASP Dependency-Check
+        run: |
+          cd ..
+          wget https://github.com/jeremylong/DependencyCheck/releases/download/v10.0.4/dependency-check-10.0.4-release.zip -O dc.zip
+          unzip dc.zip
+          mv dependency-check-* dependency-check
+          echo "$PWD/dependency-check/bin" >> $GITHUB_PATH
+          cd -
+
+      # ---------------------------------------
+      # EJECUTAR DEPENDENCY-CHECK
+      # ---------------------------------------
+      - name: Ejecutar Dependency-Check
+        run: |
+          dependency-check.sh \
+            --project "mi-proyecto" \
+            --scan "." \
+            --format "ALL" \
+            --out "./dependency-check-report"
+
+      # ---------------------------------------
+      # GUARDAR REPORTES COMO ARTIFACTS
+      # ---------------------------------------
+      - name: Subir reportes como Artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: dependency-check-report
+          path: dependency-check-report

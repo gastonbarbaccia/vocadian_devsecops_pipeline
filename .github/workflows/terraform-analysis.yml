@@ -1,0 +1,81 @@
+name: Terraform HCL Analysis
+
+on:
+  push:
+    branches: [ "main" ]
+  pull_request:
+
+jobs:
+  terraform-analysis:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      # ------------------------------------------------------
+      # INSTALAR TERRAFORM
+      # ------------------------------------------------------
+      - name: Instalar Terraform
+        uses: hashicorp/setup-terraform@v3
+        with:
+          terraform_version: 1.7.5
+
+      # ------------------------------------------------------
+      # DESCARGAR TFLINT EN ../
+      # ------------------------------------------------------
+      - name: Descargar TFLint
+        run: |
+          cd ..
+          wget https://github.com/terraform-linters/tflint/releases/download/v0.53.0/tflint_linux_amd64.zip -O tflint.zip
+          unzip tflint.zip
+          mkdir -p tflint-bin
+          mv tflint tflint-bin/
+          echo "$PWD/tflint-bin" >> $GITHUB_PATH
+          cd -
+
+      # ------------------------------------------------------
+      # DESCARGAR CHECKOV EN ../
+      # ------------------------------------------------------
+      - name: Instalar Checkov
+        run: |
+          pip install checkov
+
+      # ------------------------------------------------------
+      # TERRAFORM FMT
+      # ------------------------------------------------------
+      - name: Verificar formato Terraform
+        run: terraform fmt -check -recursive
+
+      # ------------------------------------------------------
+      # TERRAFORM VALIDATE
+      # ------------------------------------------------------
+      - name: Validar configuración Terraform
+        run: |
+          terraform init -backend=false
+          terraform validate
+
+      # ------------------------------------------------------
+      # EJECUTAR TFLINT
+      # ------------------------------------------------------
+      - name: Ejecutar TFLint
+        run: |
+          tflint --format json > tflint-report.json || true
+
+      # ------------------------------------------------------
+      # EJECUTAR CHECKOV
+      # ------------------------------------------------------
+      - name: Ejecutar Checkov
+        run: |
+          checkov -d . -o json > checkov-report.json || true
+
+      # ------------------------------------------------------
+      # SUBIR REPORTES COMO ARTIFACTS
+      # ------------------------------------------------------
+      - name: Subir reportes
+        uses: actions/upload-artifact@v4
+        with:
+          name: terraform-analysis-reports
+          path: |
+            tflint-report.json
+            checkov-report.json

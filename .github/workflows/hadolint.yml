@@ -1,0 +1,44 @@
+name: Hadolint Dockerfile Lint
+
+on:
+  push:
+    branches: [ "main" ]
+  pull_request:
+
+jobs:
+  hadolint:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      # ---------------------------------------
+      # DESCARGAR HADOLINT EN ../
+      # ---------------------------------------
+      - name: Descargar Hadolint
+        run: |
+          cd ..
+          wget https://github.com/hadolint/hadolint/releases/download/v2.12.0/hadolint-Linux-x86_64 -O hadolint
+          chmod +x hadolint
+          mkdir -p hadolint-bin
+          mv hadolint hadolint-bin/
+          echo "$PWD/hadolint-bin" >> $GITHUB_PATH
+          cd -
+
+      # ---------------------------------------
+      # EJECUTAR HADOLINT SOBRE DOCKERFILE
+      # ---------------------------------------
+      - name: Ejecutar Hadolint
+        run: |
+          hadolint Dockerfile \
+            --format json > hadolint-report.json
+
+      # ---------------------------------------
+      # GUARDAR REPORTE COMO ARTIFACT
+      # ---------------------------------------
+      - name: Subir Reporte Hadolint
+        uses: actions/upload-artifact@v4
+        with:
+          name: hadolint-report
+          path: hadolint-report.json
